@@ -557,9 +557,11 @@ export class TreeEngine {
       }
     }
 
-    // Exact source framing & projection math
+    // Exact source framing & projection math (keep clear of 332px right panel on desktop)
     const easeCam = this.cam * this.cam * (3 - 2 * this.cam);
-    const fill = small ? 0.94 : width < 1250 ? 0.7 : 0.84;
+    const panelReserve = small ? 0 : 356;
+    const availW = Math.max(320, width - panelReserve);
+    const fill = small ? 0.94 : width < 1250 ? 0.72 : 0.84;
     const treeDrop = small ? 0.035 : 0;
 
     const frameAt = (c: number): [number, number] => {
@@ -569,8 +571,9 @@ export class TreeEngine {
       const ht = 1 + (H + 4) * c;
       const bh2 = Math.max(S * s2 + ht * c2, 1);
       const w2 = c > 0.5 ? S * 1.05 : S;
+      const fitW = c < 0.5 ? availW : Math.max(availW, width * 0.78);
       const z = Math.min(
-        (width * fill * (0.8 + 0.2 * c)) / Math.max(w2, S * 0.9),
+        (fitW * fill * (0.8 + 0.2 * c)) / Math.max(w2, S * 0.9),
         (height * fill * (0.8 + 0.2 * c)) / bh2
       );
       const yOff = ((ht * c2 - S * s2 * 0.5) * z) / 2 + S * s2 * z * 0.25;
@@ -580,7 +583,9 @@ export class TreeEngine {
     const fQ = frameAt(0);
     const fT = frameAt(1);
     const zoom = fQ[0] + (fT[0] - fQ[0]) * easeCam;
-    const ox = width * 0.5;
+    const qrCenterX = small ? width * 0.5 : availW * 0.5 + 12;
+    const treeCenterX = small ? width * 0.5 : Math.min(width * 0.5, availW * 0.5 + 64);
+    const ox = qrCenterX + (treeCenterX - qrCenterX) * easeCam;
     const oy = height * 0.5 + fQ[1] + (fT[1] - fQ[1]) * easeCam + treeDrop * height * easeCam;
 
     const al = ((90 - 80 * easeCam) * Math.PI) / 180;
@@ -703,23 +708,60 @@ export class TreeEngine {
       this.colorBuf[cellIdx] = colorOut;
     }
 
-    // Flush main ASCII buffer (avoid redundant fillStyle assignments)
-    ctx.font = `500 ${fs}px "Geist Mono", monospace`;
-    ctx.textBaseline = 'top';
-    let lastColor = '';
+    // Flush main ASCII buffer (when easeCam >= 0.14) or crisp scannable QR card (easeCam < 0.14)
+    if (easeCam < 0.14) {
+      const plateAlpha = 1 - easeCam / 0.14;
+      const qrSpan = N * zoom;
+      const pad = Math.max(18, zoom * 2.4);
+      const left = ox - qrSpan * 0.5;
+      const top = oy - qrSpan * 0.5;
+      const { modules, finderMask } = this.qr;
 
-    for (let r = 0; r < rows; r++) {
-      const py = r * ch;
-      const rowOffset = r * cols;
-      for (let c = 0; c < cols; c++) {
-        const glyph = this.charBuf[rowOffset + c];
-        if (!glyph) continue;
-        const colCss = this.colorBuf[rowOffset + c];
-        if (colCss !== lastColor) {
-          ctx.fillStyle = colCss;
-          lastColor = colCss;
+      ctx.save();
+      ctx.globalAlpha = plateAlpha;
+      ctx.fillStyle = '#F6F6F9';
+      ctx.beginPath();
+      ctx.roundRect(left - pad, top - pad, qrSpan + pad * 2, qrSpan + pad * 2, 16);
+      ctx.fill();
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (modules[r * N + c] !== 1) continue;
+          const dx = c + 0.5 - N * 0.5;
+          const dz = r + 0.5 - N * 0.5;
+          if (Math.hypot(dx, dz) > this.qrReveal * maxQrDist) continue;
+          const isFinder = finderMask[r * N + c] === 1;
+          ctx.fillStyle = isFinder ? p.finder : '#141418';
+          const mx = left + c * zoom;
+          const my = top + r * zoom;
+          if (p.dotMode && !isFinder) {
+            ctx.beginPath();
+            ctx.arc(mx + zoom * 0.5, my + zoom * 0.5, zoom * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(mx, my, Math.ceil(zoom), Math.ceil(zoom));
+          }
         }
-        ctx.fillText(glyph, c * cw, py);
+      }
+      ctx.restore();
+    } else {
+      ctx.font = `500 ${fs}px "Geist Mono", monospace`;
+      ctx.textBaseline = 'top';
+      let lastColor = '';
+
+      for (let r = 0; r < rows; r++) {
+        const py = r * ch;
+        const rowOffset = r * cols;
+        for (let c = 0; c < cols; c++) {
+          const glyph = this.charBuf[rowOffset + c];
+          if (!glyph) continue;
+          const colCss = this.colorBuf[rowOffset + c];
+          if (colCss !== lastColor) {
+            ctx.fillStyle = colCss;
+            lastColor = colCss;
+          }
+          ctx.fillText(glyph, c * cw, py);
+        }
       }
     }
 
@@ -801,7 +843,7 @@ export class TreeEngine {
     out.width = 1200;
     out.height = 1200;
     const octx = out.getContext('2d')!;
-    octx.fillStyle = '#0D0D0F';
+    octx.fillStyle = '#F6F6F9';
     octx.fillRect(0, 0, 1200, 1200);
 
     const { size, modules, finderMask } = this.qr;
@@ -813,11 +855,7 @@ export class TreeEngine {
       for (let c = 0; c < size; c++) {
         if (modules[r * size + c] !== 1) continue;
         const isFinder = finderMask[r * size + c] === 1;
-        octx.fillStyle = isFinder
-          ? p.finder
-          : p.key === 'plain'
-          ? liftColor('#3B3D50', 0.25)
-          : liftColor(p.leaf[1], 0.25);
+        octx.fillStyle = isFinder ? p.finder : '#141418';
 
         const x = margin + c * cell;
         const y = margin + r * cell;
