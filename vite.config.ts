@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/xmas-qr/',
+  base: '/xmas-qr-v1/',
 });
