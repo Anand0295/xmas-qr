@@ -20,4 +20,4 @@ npm run dev
 
 ## Credits
 
-- Original idea and visual inspiration by [@catherpiee](https://github.com/catherpiee) (`xmasqr.vercel.app`).
+- Original idea and visual inspiration by [@catherpiee](https://github.com/catherpiee) ([Instagram @catherinee.md](https://www.instagram.com/catherinee.md/)) — `xmasqr.vercel.app`.
