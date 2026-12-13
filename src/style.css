@@ -89,6 +89,33 @@ body {
   z-index: 10;
 }
 
+.sound-pill {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.85);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 25;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.sound-pill:hover {
+  border-color: var(--accent-text);
+}
+
+.sound-pill[aria-pressed="false"] {
+  color: var(--dim);
+}
+
 .panel {
   position: fixed;
   right: 24px;
@@ -390,6 +417,13 @@ body {
 
   .hint {
     top: 52px;
+    font-size: 11px;
+  }
+
+  .sound-pill {
+    top: 50px;
+    right: 14px;
+    padding: 5px 9px;
     font-size: 11px;
   }
 

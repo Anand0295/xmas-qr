@@ -708,21 +708,19 @@ export class TreeEngine {
       this.colorBuf[cellIdx] = colorOut;
     }
 
-    // Flush main ASCII buffer (when easeCam >= 0.14) or crisp scannable QR card (easeCam < 0.14)
+    // Flush main ASCII buffer (when easeCam >= 0.14) or crisp themed 1:1 QR on #0D0D0F (easeCam < 0.14)
     if (easeCam < 0.14) {
-      const plateAlpha = 1 - easeCam / 0.14;
+      const qrAlpha = 1 - easeCam / 0.14;
       const qrSpan = N * zoom;
-      const pad = Math.max(18, zoom * 2.4);
       const left = ox - qrSpan * 0.5;
       const top = oy - qrSpan * 0.5;
       const { modules, finderMask } = this.qr;
+      const dataColor =
+        p.key === 'plain' ? '#9AA3F5' : liftColor(p.leaf[2], 0.36);
+      const finderColor = liftColor(p.finder, 0.12);
 
       ctx.save();
-      ctx.globalAlpha = plateAlpha;
-      ctx.fillStyle = '#F6F6F9';
-      ctx.beginPath();
-      ctx.roundRect(left - pad, top - pad, qrSpan + pad * 2, qrSpan + pad * 2, 16);
-      ctx.fill();
+      ctx.globalAlpha = qrAlpha;
 
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
@@ -731,12 +729,12 @@ export class TreeEngine {
           const dz = r + 0.5 - N * 0.5;
           if (Math.hypot(dx, dz) > this.qrReveal * maxQrDist) continue;
           const isFinder = finderMask[r * N + c] === 1;
-          ctx.fillStyle = isFinder ? p.finder : '#141418';
+          ctx.fillStyle = isFinder ? finderColor : dataColor;
           const mx = left + c * zoom;
           const my = top + r * zoom;
           if (p.dotMode && !isFinder) {
             ctx.beginPath();
-            ctx.arc(mx + zoom * 0.5, my + zoom * 0.5, zoom * 0.42, 0, Math.PI * 2);
+            ctx.arc(mx + zoom * 0.5, my + zoom * 0.5, zoom * 0.44, 0, Math.PI * 2);
             ctx.fill();
           } else {
             ctx.fillRect(mx, my, Math.ceil(zoom), Math.ceil(zoom));

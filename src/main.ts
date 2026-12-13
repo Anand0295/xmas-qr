@@ -1,4 +1,5 @@
 import './style.css';
+import { HolidayAudioEngine } from './audioEngine';
 import { resolvePreset, UI_TREES, type TreePreset } from './presets';
 import { TreeEngine } from './treeEngine';
 
@@ -15,6 +16,8 @@ const treesEl = document.getElementById('trees')!;
 const treeNameEl = document.getElementById('tree-name')!;
 const snowToggle = document.getElementById('snow') as HTMLInputElement;
 const baublesToggle = document.getElementById('baubles') as HTMLInputElement;
+const soundToggle = document.getElementById('sound-toggle') as HTMLButtonElement;
+const soundLabel = document.getElementById('sound-label')!;
 const toastEl = document.getElementById('toast')!;
 
 interface AppState {
@@ -38,10 +41,23 @@ if (initialLink) {
 }
 
 const engine = new TreeEngine(state.link);
+const audio = new HolidayAudioEngine();
 if (state.preset) {
   engine.setPreset(state.preset);
   engine.setView('tree');
 }
+
+function syncSoundLabel(): void {
+  soundToggle.setAttribute('aria-pressed', audio.isEnabled() ? 'true' : 'false');
+  if (!audio.isEnabled()) {
+    soundLabel.textContent = 'Muted';
+  } else if (state.preset) {
+    soundLabel.textContent = `♪ ${audio.getTrackLabel(state.preset.key)}`;
+  } else {
+    soundLabel.textContent = 'Sound on';
+  }
+}
+syncSoundLabel();
 
 let toastTimer: number | null = null;
 function showToast(msg: string): void {
@@ -107,8 +123,10 @@ UI_TREES.forEach((preset) => {
     }
     engine.setPreset(preset);
     engine.setView(state.view);
+    audio.playThemeMusic(preset.key);
     syncTreeButtons();
     syncHint();
+    syncSoundLabel();
     syncUrl();
   });
   treesEl.appendChild(btn);
@@ -125,6 +143,7 @@ stageEl.addEventListener('click', () => {
   }
   state.view = state.view === 'tree' ? 'qr' : 'tree';
   engine.setView(state.view);
+  audio.playMorphSfx(state.view);
   syncHint();
 });
 
@@ -143,10 +162,17 @@ urlInput.addEventListener('input', () => {
 // Toggles
 snowToggle.addEventListener('change', () => {
   engine.setSnow(snowToggle.checked);
+  audio.playToggleSfx(snowToggle.checked);
 });
 
 baublesToggle.addEventListener('change', () => {
   engine.setBaubles(baublesToggle.checked);
+  audio.playToggleSfx(baublesToggle.checked);
+});
+
+soundToggle.addEventListener('click', () => {
+  audio.setEnabled(!audio.isEnabled());
+  syncSoundLabel();
 });
 
 // Share dropdown menu
