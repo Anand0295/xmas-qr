@@ -246,13 +246,14 @@ function resize(): void {
   const rect = stageEl.getBoundingClientRect();
   width = Math.max(300, Math.floor(rect.width));
   height = Math.max(300, Math.floor(rect.height));
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
 window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(stageEl);
 resize();
 
 let lastTs = performance.now();
